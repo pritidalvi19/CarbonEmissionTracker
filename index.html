@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b0e14">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <!-- Leaflet Mapping library -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error-container": "#ffa8a3",
+                        "secondary-container": "#00677f",
+                        "on-tertiary-fixed": "#433700",
+                        "surface-dim": "#0b0e14",
+                        "error-dim": "#d7383b",
+                        "surface-bright": "#282c36",
+                        "surface-container-highest": "#22262f",
+                        "secondary-fixed": "#80deff",
+                        "on-secondary-fixed": "#003a48",
+                        "surface-variant": "#22262f",
+                        "tertiary-fixed": "#fdd400",
+                        "on-tertiary-fixed-variant": "#645300",
+                        "on-primary-fixed-variant": "#006638",
+                        "on-error": "#490006",
+                        "on-secondary": "#004050",
+                        "on-secondary-container": "#eef9ff",
+                        "primary": "#a2ffbf",
+                        "secondary-fixed-dim": "#37d4ff",
+                        "background": "#0b0e14",
+                        "surface": "#0b0e14",
+                        "surface-container-high": "#1c2028",
+                        "on-secondary-fixed-variant": "#00586d",
+                        "surface-container-low": "#10131a",
+                        "on-primary-fixed": "#004624",
+                        "inverse-primary": "#006e3c",
+                        "on-surface": "#ecedf6",
+                        "error-container": "#9f0519",
+                        "error": "#ff716c",
+                        "inverse-surface": "#f9f9ff",
+                        "surface-container-lowest": "#000000",
+                        "inverse-on-surface": "#52555c",
+                        "on-surface-variant": "#a9abb3",
+                        "tertiary": "#ffe483",
+                        "primary-fixed-dim": "#00ed89",
+                        "primary-fixed": "#00fd93",
+                        "primary-dim": "#00ed89",
+                        "secondary-dim": "#00c0ea",
+                        "on-tertiary": "#635200",
+                        "on-tertiary-container": "#594a00",
+                        "tertiary-dim": "#edc600",
+                        "surface-container": "#161a21",
+                        "tertiary-container": "#fdd400",
+                        "on-primary-container": "#005b31",
+                        "secondary": "#00cffc",
+                        "on-background": "#ecedf6",
+                        "surface-tint": "#a2ffbf",
+                        "on-primary": "#006437",
+                        "tertiary-fixed-dim": "#edc600",
+                        "outline": "#73757d",
+                        "outline-variant": "#45484f",
+                        "primary-container": "#00fd93"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "fontFamily": {
+                        "headline": ["Space Grotesk"],
+                        "body": ["Manrope"],
+                        "label": ["Manrope"]
+                    }
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0e14;
+            color: #ecedf6;
+            font-family: 'Manrope', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            /* Native app feel — disable web behaviors */
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-text-size-adjust: 100%;
+        }
+        /* Allow selection only inside input fields */
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .glass-overlay {
+            background: linear-gradient(180deg, rgba(11, 14, 20, 0) 0%, rgba(11, 14, 20, 0) 60%, rgba(11, 14, 20, 0.8) 100%);
+        }
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        .glow-primary {
+            box-shadow: 0 0 15px rgba(162, 255, 191, 0.3);
+        }
+        .glow-secondary {
+            box-shadow: 0 0 15px rgba(0, 207, 252, 0.2);
+        }
+        .line-x { stroke: #ff716c; }
+        .line-y { stroke: #a2ffbf; }
+        .line-z { stroke: #00cffc; }
+        
+        /* Map Customization */
+        #map { background: #0b0e14; height: 100%; width: 100%; z-index: 0; }
+        .leaflet-container { font-family: 'Manrope', sans-serif; }
+        .leaflet-bar { border: none !important; box-shadow: 0 0 10px rgba(0,0,0,0.5) !important; }
+        .leaflet-bar a { background: #1c2028 !important; color: #a2ffbf !important; border: none !important; }
+
+        /* Animations */
+        .ping {
+            animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        @keyframes ping {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+        /* AI Chat */
+        .ai-user { background: rgba(0,207,252,0.08); border: 1px solid rgba(0,207,252,0.15); }
+        .ai-bot { background: #161a21; border: 1px solid rgba(255,255,255,0.05); }
+        .ai-bot .ai-text p { margin-bottom: 0.5rem; }
+        .ai-bot .ai-text strong { color: #a2ffbf; }
+        .ai-bot .ai-text ul, .ai-bot .ai-text ol { padding-left: 1rem; margin: 0.4rem 0; }
+        .ai-bot .ai-text li { margin-bottom: 0.25rem; }
+        .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: #00cffc; display: inline-block; animation: dotBounce 1.4s infinite ease-in-out both; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes dotBounce { 0%,80%,100%{transform:scale(0);opacity:.3} 40%{transform:scale(1);opacity:1} }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    <!-- TopAppBar -->
+    <header class="fixed top-0 w-full z-50 bg-[#0b0e14] flex items-center justify-between px-6 py-4 border-b border-white/5">
+        <h1 class="font-headline tracking-widest uppercase text-xl font-bold text-cyan-400">CARBON TRACKER</h1>
+        <div id="connection-status" class="flex items-center gap-2 px-3 py-1 bg-surface-container-high rounded-full border border-white/5">
+            <div id="status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></div>
+            <span id="status-text" class="text-[9px] uppercase font-bold text-on-surface-variant">Offline</span>
+        </div>
+    </header>
+
+    <!-- Main Canvas (Telemetry Tab) -->
+    <main id="tab-telemetry" class="flex-1 mt-[72px] mb-[80px] overflow-y-auto">
+        <!-- Map Section -->
+        <section class="relative h-[300px] w-full bg-surface-container-low overflow-hidden border-b border-white/5">
+            <div id="map" class="absolute inset-0 z-0"></div>
+            <div class="pointer-events-none absolute inset-0 glass-overlay z-10 flex flex-col justify-end p-6">
+                <div class="flex items-center gap-2 mb-2">
+                    <div id="sync-dot" class="w-2 h-2 rounded-full bg-slate-500"></div>
+                    <span id="sync-text" class="font-headline text-[10px] tracking-[0.2em] text-on-surface-variant uppercase">Mission Link: Offline</span>
+                </div>
+                <h2 id="mission-sector" class="font-headline text-2xl font-bold text-white leading-tight uppercase">TELEMETRY_SCAN</h2>
+            </div>
+        </section>
+
+        <!-- Data Cards Bento Grid -->
+        <section class="px-6 py-8">
+            <div class="telemetry-grid">
+                <!-- CO2 EMITTED -->
+                <div class="bg-surface-container-high p-5 rounded-xl border border-white/5 flex flex-col gap-1 transition-all hover:bg-surface-bright">
+                    <span class="font-label text-[10px] font-extrabold tracking-[0.15em] text-on-surface-variant uppercase">CO2 EMITTED</span>
+                    <div class="flex items-baseline gap-1">
+                        <span id="stat-co2" class="font-headline text-3xl font-bold text-primary">0</span>
+                        <span class="font-headline text-sm font-medium text-primary/60">g</span>
+                    </div>
+                </div>
+                <!-- DISTANCE -->
+                <div class="bg-surface-container-high p-5 rounded-xl border border-white/5 flex flex-col gap-1 transition-all hover:bg-surface-bright">
+                    <span class="font-label text-[10px] font-extrabold tracking-[0.15em] text-on-surface-variant uppercase">DISTANCE</span>
+                    <div class="flex items-baseline gap-1">
+                        <span id="stat-distance" class="font-headline text-3xl font-bold text-secondary">0.00</span>
+                        <span class="font-headline text-sm font-medium text-secondary/60">km</span>
+                    </div>
+                </div>
+                <!-- SPEED -->
+                <div class="bg-surface-container-high p-5 rounded-xl border border-white/5 flex flex-col gap-1 transition-all hover:bg-surface-bright">
+                    <span class="font-label text-[10px] font-extrabold tracking-[0.15em] text-on-surface-variant uppercase">SPEED</span>
+                    <div class="flex items-baseline gap-1">
+                        <span id="stat-speed" class="font-headline text-3xl font-bold text-secondary">0.0</span>
+                        <span class="font-headline text-sm font-medium text-secondary/60">km/h</span>
+                    </div>
+                </div>
+                <!-- ACTIVITY -->
+                <div class="bg-surface-container-high p-5 rounded-xl border border-white/5 flex flex-col gap-1 transition-all hover:bg-surface-bright">
+                    <span class="font-label text-[10px] font-extrabold tracking-[0.15em] text-on-surface-variant uppercase">ACTIVITY</span>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="stat-activity-icon" class="material-symbols-outlined text-slate-500 text-xl">pause_circle</span>
+                        <span id="stat-activity" class="font-headline text-lg font-bold text-on-surface">None</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Accelerometer Visualization -->
+        <section class="px-6 pb-8">
+            <div class="bg-surface-container p-6 rounded-xl border border-white/5">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="font-label text-[10px] font-extrabold tracking-[0.15em] text-on-surface-variant uppercase">Telemetry Flux</span>
+                    <div class="flex gap-4">
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-1.5 h-1.5 rounded-full bg-error-dim"></div>
+                            <span class="font-label text-[8px] font-bold text-on-surface-variant uppercase">X-Axis</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-1.5 h-1.5 rounded-full bg-primary"></div>
+                            <span class="font-label text-[8px] font-bold text-on-surface-variant uppercase">Y-Axis</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-1.5 h-1.5 rounded-full bg-secondary"></div>
+                            <span class="font-label text-[8px] font-bold text-on-surface-variant uppercase">Z-Axis</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="relative h-24 w-full">
+                    <svg id="accel-chart" class="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 100 100">
+                        <line stroke="white" stroke-dasharray="4" stroke-opacity="0.05" x1="0" x2="100" y1="25" y2="25"></line>
+                        <line stroke="white" stroke-dasharray="4" stroke-opacity="0.05" x1="0" x2="100" y1="50" y2="50"></line>
+                        <line stroke="white" stroke-dasharray="4" stroke-opacity="0.05" x1="0" x2="100" y1="75" y2="75"></line>
+                        <path id="path-x" class="line-x opacity-60" fill="none" stroke-width="1.5" d=""></path>
+                        <path id="path-y" class="line-y opacity-80" fill="none" stroke-width="1.5" d=""></path>
+                        <path id="path-z" class="line-z opacity-60" fill="none" stroke-width="1.5" d=""></path>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Actions -->
+        <section class="px-6 flex flex-col gap-4">
+            <button id="btn-toggle" class="w-full bg-gradient-to-r from-primary to-primary-dim py-5 rounded-xl flex items-center justify-center gap-3 transition-all active:scale-[0.98] glow-primary">
+                <span id="btn-icon" class="material-symbols-outlined text-on-primary-fixed font-bold" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+                <span id="btn-text" class="font-headline font-extrabold text-on-primary-fixed tracking-widest uppercase text-sm">Start Tracking</span>
+            </button>
+            <button id="btn-reset" class="w-full bg-surface-container-highest border border-white/5 py-4 rounded-xl flex items-center justify-center gap-3 transition-colors active:bg-surface-bright">
+                <span class="material-symbols-outlined text-on-surface-variant">restart_alt</span>
+                <span class="font-headline font-bold text-on-surface-variant tracking-widest uppercase text-sm">Reset Core</span>
+            </button>
+        </section>
+    </main>
+
+    <!-- Main Canvas (History Tab) -->
+    <main id="tab-mission" class="hidden flex-1 mt-[72px] mb-[80px] overflow-y-auto px-6 pt-6">
+        <!-- Summary Dashboard Hero -->
+        <section class="mb-8">
+            <div class="relative overflow-hidden rounded-xl bg-surface-container-low p-6 border border-white/5">
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-primary/10 rounded-full blur-[60px]"></div>
+                <div class="relative z-10 space-y-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="font-label text-[10px] uppercase tracking-[0.2em] text-on-surface-variant mb-1">Today</p>
+                            <h3 id="hist-today" class="font-headline text-3xl font-bold text-primary tracking-tighter">0<span class="text-xs ml-1 font-light opacity-60">G</span></h3>
+                        </div>
+                        <div>
+                            <p class="font-label text-[10px] uppercase tracking-[0.2em] text-on-surface-variant mb-1">Yesterday</p>
+                            <h3 id="hist-yesterday" class="font-headline text-3xl font-bold text-on-surface tracking-tighter">142<span class="text-xs ml-1 font-light opacity-60">G</span></h3>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="font-label text-[10px] uppercase tracking-[0.2em] text-on-surface-variant mb-1">Primary Drive</p>
+                        <div class="flex items-center gap-2">
+                            <span id="hist-top-vehicle-icon" class="material-symbols-outlined text-secondary text-lg">directions_car</span>
+                            <span id="hist-top-vehicle" class="font-headline text-lg font-bold text-secondary uppercase tracking-widest">Petrol Car</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mission History List -->
+        <section>
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="font-headline text-xl font-bold tracking-tight uppercase text-on-surface-variant">Past History Logs</h2>
+                <button onclick="clearHistory()" class="bg-error/20 hover:bg-error/40 px-3 py-1.5 rounded text-[10px] font-bold text-error border border-error/30 transition-all flex items-center gap-1">
+                    <span class="material-symbols-outlined text-xs">delete_sweep</span>
+                    CLEAR ALL
+                </button>
+            </div>
+            <div id="mission-list" class="space-y-4">
+                <!-- History items will be injected here -->
+                <div class="p-8 text-center text-on-surface-variant opacity-40 italic text-sm">
+                    No mission logs recorded yet.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Main Canvas (Analytics Tab) -->
+    <main id="tab-analytics" class="hidden flex-1 mt-[72px] mb-[80px] overflow-y-auto px-6 pt-6">
+        <!-- Key Metrics Bento -->
+        <section class="grid grid-cols-2 gap-4 mb-8">
+            <div class="bg-surface-container-high p-5 rounded-xl border border-white/5 space-y-2 group transition-all hover:bg-surface-bright">
+                <span class="font-label text-[9px] font-bold tracking-[0.15em] text-on-surface-variant uppercase">Effic. Index</span>
+                <div class="flex items-baseline gap-1">
+                    <h2 id="anal-efficiency" class="font-headline text-3xl font-bold text-primary">0.0</h2>
+                    <span class="text-[10px] text-primary/60 font-medium">g/km</span>
+                </div>
+            </div>
+            <div class="bg-surface-container-high p-5 rounded-xl border border-white/5 space-y-2 group transition-all hover:bg-surface-bright">
+                <span class="font-label text-[9px] font-bold tracking-[0.15em] text-on-surface-variant uppercase">Net Savings</span>
+                <div class="flex items-baseline gap-1">
+                    <h2 id="anal-savings" class="font-headline text-3xl font-bold text-secondary">0</h2>
+                    <span class="text-[10px] text-secondary/60 font-medium">g CO2</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7-Day Trend Chart -->
+        <section class="mb-8">
+            <div class="bg-surface-container p-6 rounded-xl border border-white/5">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-headline text-sm font-bold tracking-tight uppercase text-on-surface-variant">Emission Flux (7D)</h2>
+                    <span class="text-[10px] font-bold text-cyan-400 opacity-60">AUTO-UPDATE</span>
+                </div>
+                <div class="h-32 flex items-end justify-between gap-1.5 px-2">
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div id="bar-6" class="w-full bg-surface-container-highest rounded-t-sm transition-all duration-700" style="height: 10%"></div>
+                        <span class="text-[8px] font-bold text-on-surface-variant opacity-40">M</span>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div id="bar-5" class="w-full bg-surface-container-highest rounded-t-sm transition-all duration-700" style="height: 10%"></div>
+                        <span class="text-[8px] font-bold text-on-surface-variant opacity-40">T</span>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div id="bar-4" class="w-full bg-surface-container-highest rounded-t-sm transition-all duration-700" style="height: 10%"></div>
+                        <span class="text-[8px] font-bold text-on-surface-variant opacity-40">W</span>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div id="bar-3" class="w-full bg-surface-container-highest rounded-t-sm transition-all duration-700" style="height: 10%"></div>
+                        <span class="text-[8px] font-bold text-on-surface-variant opacity-40">T</span>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div id="bar-2" class="w-full bg-surface-container-highest rounded-t-sm transition-all duration-700" style="height: 10%"></div>
+                        <span class="text-[8px] font-bold text-on-surface-variant opacity-40">F</span>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div id="bar-1" class="w-full bg-surface-container-highest rounded-t-sm transition-all duration-700" style="height: 30%"></div>
+                        <span class="text-[8px] font-bold text-on-surface-variant opacity-40">S</span>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center gap-2">
+                        <div id="bar-0" class="w-full bg-primary/40 border-t border-primary rounded-t-sm transition-all duration-700" style="height: 50%"></div>
+                        <span class="text-[8px] font-bold text-primary">S</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Transport Breakdown -->
+        <section>
+            <div class="bg-surface-container p-6 rounded-xl border border-white/5 space-y-6">
+                <h2 class="font-headline text-sm font-bold tracking-tight uppercase text-on-surface-variant">Drive Distribution</h2>
+                <div class="space-y-4">
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest">
+                            <span class="text-on-surface">Motorized</span>
+                            <span id="dist-motorized-label" class="text-error">0%</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-surface-container-lowest rounded-full overflow-hidden">
+                            <div id="dist-motorized-bar" class="h-full bg-error" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest">
+                            <span class="text-on-surface">Sustainable</span>
+                            <span id="dist-sustainable-label" class="text-primary">0%</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-surface-container-lowest rounded-full overflow-hidden">
+                            <div id="dist-sustainable-bar" class="h-full bg-primary" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+    </main>
+
+    <!-- Main Canvas (Electricity Tab) -->
+    <main id="tab-electricity" class="hidden flex-1 mt-[72px] mb-[80px] overflow-y-auto px-6 pt-6 pb-12">
+        <!-- Hero Card -->
+        <section class="mb-6">
+            <div class="relative overflow-hidden rounded-xl bg-gradient-to-br from-tertiary/10 to-surface-container-low p-6 border border-tertiary/20">
+                <div class="absolute -top-10 -right-10 w-28 h-28 bg-tertiary/15 rounded-full blur-[50px]"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="material-symbols-outlined text-tertiary text-lg">electric_bolt</span>
+                        <span class="font-label text-[10px] font-extrabold tracking-[0.2em] text-tertiary uppercase">Electricity → CO2</span>
+                    </div>
+                    <p class="text-[11px] text-on-surface-variant leading-relaxed mt-2">Calculate carbon emissions from your electricity bill, kWh usage, or individual appliances.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Scan Bill with AI Vision -->
+        <section class="mb-6">
+            <!-- Hidden file inputs -->
+            <input type="file" id="bill-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleBillPhoto(this)">
+            <input type="file" id="bill-gallery-input" accept="image/*" class="hidden" onchange="handleBillPhoto(this)">
+
+            <div class="bg-surface-container rounded-xl border border-tertiary/20 overflow-hidden">
+                <div class="px-4 pt-4 pb-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-tertiary text-lg" style="font-variation-settings:'FILL' 1;">photo_camera</span>
+                        <span class="font-label text-[10px] font-extrabold tracking-[0.2em] text-tertiary uppercase">AI Bill Scanner</span>
+                    </div>
+                    <span class="text-[9px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">Powered by AI</span>
+                </div>
+                <div class="px-4 pb-4 flex gap-2">
+                    <button onclick="document.getElementById('bill-camera-input').click()" class="flex-1 py-3 rounded-xl bg-tertiary/15 border border-tertiary/30 flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <span class="material-symbols-outlined text-tertiary text-lg" style="font-variation-settings:'FILL' 1;">photo_camera</span>
+                        <span class="font-headline text-[11px] font-bold text-tertiary uppercase tracking-wider">Camera</span>
+                    </button>
+                    <button onclick="document.getElementById('bill-gallery-input').click()" class="flex-1 py-3 rounded-xl bg-surface-container-high border border-white/10 flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <span class="material-symbols-outlined text-on-surface-variant text-lg" style="font-variation-settings:'FILL' 1;">photo_library</span>
+                        <span class="font-headline text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Gallery</span>
+                    </button>
+                </div>
+                <!-- Preview + Result -->
+                <div id="scan-preview" class="hidden px-4 pb-4">
+                    <img id="scan-img" class="w-full rounded-xl mb-3 max-h-48 object-cover border border-white/10" src="" alt="Bill preview">
+                    <div id="scan-loading" class="hidden flex items-center gap-2 py-2">
+                        <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+                        <span class="text-[11px] text-on-surface-variant ml-1">Reading your bill...</span>
+                    </div>
+                    <div id="scan-result" class="hidden bg-surface-container-low rounded-xl p-4 border border-tertiary/20">
+                        <span class="text-[9px] font-bold uppercase tracking-widest text-tertiary block mb-2">AI Analysis</span>
+                        <div id="scan-result-text" class="text-[12px] text-on-surface leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Input Mode Selector -->
+        <section class="mb-6">
+            <div class="flex gap-2">
+                <button id="mode-bill" onclick="setElecMode('bill')" class="flex-1 py-2.5 rounded-lg text-[10px] font-extrabold uppercase tracking-widest border transition-all bg-tertiary/20 text-tertiary border-tertiary/40">₹ Bill</button>
+                <button id="mode-kwh" onclick="setElecMode('kwh')" class="flex-1 py-2.5 rounded-lg text-[10px] font-extrabold uppercase tracking-widest border transition-all bg-surface-container-high text-on-surface-variant border-white/5">kWh</button>
+                <button id="mode-watt" onclick="setElecMode('watt')" class="flex-1 py-2.5 rounded-lg text-[10px] font-extrabold uppercase tracking-widest border transition-all bg-surface-container-high text-on-surface-variant border-white/5">Watts</button>
+            </div>
+        </section>
+
+        <!-- Bill Input Mode -->
+        <section id="sec-bill" class="mb-6">
+            <div class="bg-surface-container p-5 rounded-xl border border-white/5 space-y-4">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Monthly Electricity Bill (₹)</label>
+                <input type="number" id="elec-bill-input" placeholder="e.g. 1500" class="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-tertiary font-headline text-lg focus:border-tertiary outline-none transition-all">
+                <div class="flex gap-2">
+                    <div class="flex-1">
+                        <label class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant">Rate (₹/kWh)</label>
+                        <input type="number" id="elec-rate-input" value="7.5" step="0.1" class="w-full mt-1 bg-surface-container-low border border-white/10 rounded-lg px-3 py-2 text-on-surface font-headline text-sm focus:border-tertiary outline-none transition-all">
+                    </div>
+                    <div class="flex-1">
+                        <label class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant">Grid (kg CO2/kWh)</label>
+                        <input type="number" id="elec-grid-input" value="0.71" step="0.01" class="w-full mt-1 bg-surface-container-low border border-white/10 rounded-lg px-3 py-2 text-on-surface font-headline text-sm focus:border-tertiary outline-none transition-all">
+                    </div>
+                </div>
+                <button onclick="calcFromBill()" class="w-full bg-gradient-to-r from-tertiary/80 to-tertiary-dim/80 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                    <span class="material-symbols-outlined text-on-tertiary-fixed text-sm">calculate</span>
+                    <span class="font-headline font-extrabold text-on-tertiary-fixed tracking-widest uppercase text-[11px]">Calculate Emission</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- kWh Input Mode -->
+        <section id="sec-kwh" class="hidden mb-6">
+            <div class="bg-surface-container p-5 rounded-xl border border-white/5 space-y-4">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Monthly Consumption (kWh)</label>
+                <input type="number" id="elec-kwh-input" placeholder="e.g. 200" class="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-tertiary font-headline text-lg focus:border-tertiary outline-none transition-all">
+                <button onclick="calcFromKwh()" class="w-full bg-gradient-to-r from-tertiary/80 to-tertiary-dim/80 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                    <span class="material-symbols-outlined text-on-tertiary-fixed text-sm">calculate</span>
+                    <span class="font-headline font-extrabold text-on-tertiary-fixed tracking-widest uppercase text-[11px]">Calculate Emission</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Watt Input Mode -->
+        <section id="sec-watt" class="hidden mb-6">
+            <div class="bg-surface-container p-5 rounded-xl border border-white/5 space-y-4">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Appliance Power (Watts)</label>
+                <input type="number" id="elec-watt-input" placeholder="e.g. 1000" class="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-tertiary font-headline text-lg focus:border-tertiary outline-none transition-all">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Hours Used Per Day</label>
+                <input type="number" id="elec-hours-input" placeholder="e.g. 5" value="5" class="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface font-headline text-lg focus:border-tertiary outline-none transition-all">
+                <button onclick="calcFromWatt()" class="w-full bg-gradient-to-r from-tertiary/80 to-tertiary-dim/80 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                    <span class="material-symbols-outlined text-on-tertiary-fixed text-sm">calculate</span>
+                    <span class="font-headline font-extrabold text-on-tertiary-fixed tracking-widest uppercase text-[11px]">Calculate Emission</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="elec-results" class="hidden space-y-4">
+            <!-- Conversion Summary -->
+            <div class="bg-surface-container-low p-5 rounded-xl border border-tertiary/20 space-y-3">
+                <span class="font-label text-[9px] font-extrabold tracking-[0.15em] text-tertiary uppercase">Conversion Summary</span>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="text-center"><p class="text-[8px] uppercase text-on-surface-variant tracking-widest mb-1">Bill</p><p id="res-bill" class="font-headline text-lg font-bold text-on-surface">—</p></div>
+                    <div class="text-center"><p class="text-[8px] uppercase text-on-surface-variant tracking-widest mb-1">kWh</p><p id="res-kwh" class="font-headline text-lg font-bold text-tertiary">—</p></div>
+                    <div class="text-center"><p class="text-[8px] uppercase text-on-surface-variant tracking-widest mb-1">Watts·h</p><p id="res-wh" class="font-headline text-lg font-bold text-on-surface">—</p></div>
+                </div>
+            </div>
+            <!-- CO2 Output Cards -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-surface-container-high p-4 rounded-xl border border-white/5">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Monthly CO2</span>
+                    <div class="flex items-baseline gap-1"><span id="res-monthly-co2" class="text-2xl font-bold text-error">0</span><span class="text-[9px] text-on-surface-variant">kg</span></div>
+                </div>
+                <div class="bg-surface-container-high p-4 rounded-xl border border-white/5">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Daily CO2</span>
+                    <div class="flex items-baseline gap-1"><span id="res-daily-co2" class="text-2xl font-bold text-secondary">0</span><span class="text-[9px] text-on-surface-variant">kg</span></div>
+                </div>
+                <div class="bg-surface-container-high p-4 rounded-xl border border-white/5">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Yearly CO2</span>
+                    <div class="flex items-baseline gap-1"><span id="res-yearly-co2" class="text-2xl font-bold text-primary">0</span><span class="text-[9px] text-on-surface-variant">kg</span></div>
+                </div>
+                <div class="bg-surface-container-high p-4 rounded-xl border border-white/5">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Trees Needed</span>
+                    <div class="flex items-baseline gap-1"><span id="res-trees" class="text-2xl font-bold text-tertiary">0</span><span class="text-[9px] text-on-surface-variant">/yr</span></div>
+                </div>
+            </div>
+            <!-- Equivalence -->
+            <div class="bg-surface-container p-5 rounded-xl border border-white/5 space-y-3">
+                <span class="font-label text-[9px] font-extrabold tracking-[0.15em] text-on-surface-variant uppercase">That's Equivalent To</span>
+                <div class="space-y-2">
+                    <div class="flex items-center gap-3"><span class="material-symbols-outlined text-secondary text-base">directions_car</span><p class="text-[11px] text-on-surface"><span id="res-car-km" class="font-bold text-secondary">0</span> km driven by a petrol car</p></div>
+                    <div class="flex items-center gap-3"><span class="material-symbols-outlined text-primary text-base">flight</span><p class="text-[11px] text-on-surface"><span id="res-flights" class="font-bold text-primary">0</span> Delhi → Mumbai flights</p></div>
+                    <div class="flex items-center gap-3"><span class="material-symbols-outlined text-tertiary text-base">smartphone</span><p class="text-[11px] text-on-surface"><span id="res-phones" class="font-bold text-tertiary">0</span> smartphone charges</p></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- AI Carbon Coach Tab -->
+    <main id="tab-ai" class="hidden flex-1 mt-[72px] mb-[80px] overflow-hidden">
+        <div id="ai-setup" class="hidden"></div>
+        <!-- Chat Interface -->
+        <div id="ai-chat" class="flex flex-col" style="height:calc(100vh - 152px)">
+            <!-- Chat Header -->
+            <div class="px-4 pt-4 pb-2 border-b border-white/5">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-secondary text-lg" style="font-variation-settings:'FILL' 1;">smart_toy</span>
+                    </div>
+                    <div>
+                        <h2 class="font-headline text-sm font-bold text-on-surface">AI Carbon Coach</h2>
+
+                    </div>
+                </div>
+            </div>
+            <div id="ai-messages" class="flex-1 overflow-y-auto px-4 pt-4 pb-2 space-y-3"></div>
+            <div id="ai-suggestions" class="px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar">
+                <button onclick="sendQuick('Give me a weekly carbon summary')" class="shrink-0 px-3 py-1.5 rounded-full bg-surface-container-high border border-white/10 text-[10px] font-bold text-secondary whitespace-nowrap">📊 Weekly Summary</button>
+                <button onclick="sendQuick('How can I reduce my carbon footprint?')" class="shrink-0 px-3 py-1.5 rounded-full bg-surface-container-high border border-white/10 text-[10px] font-bold text-secondary whitespace-nowrap">💡 Tips</button>
+                <button onclick="sendQuick('Compare my transport modes')" class="shrink-0 px-3 py-1.5 rounded-full bg-surface-container-high border border-white/10 text-[10px] font-bold text-secondary whitespace-nowrap">🚗 Modes</button>
+                <button onclick="sendQuick('Set a CO2 reduction goal for me')" class="shrink-0 px-3 py-1.5 rounded-full bg-surface-container-high border border-white/10 text-[10px] font-bold text-secondary whitespace-nowrap">🎯 Goals</button>
+            </div>
+            <div class="px-4 pb-4 pt-1">
+                <!-- Hidden camera input for AI chat -->
+                <input type="file" id="ai-camera-input" accept="image/*" class="hidden" onchange="handleAiPhoto(this)">
+                <div id="ai-img-preview" class="hidden mb-2 relative">
+                    <img id="ai-img-thumb" class="h-20 rounded-xl border border-secondary/30 object-cover" src="" alt="">
+                    <button onclick="clearAiPhoto()" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-white text-xs">close</span>
+                    </button>
+                </div>
+                <div class="flex gap-2 items-center bg-surface-container-high rounded-xl border border-white/10 px-3 py-2">
+                    <button onclick="document.getElementById('ai-camera-input').click()" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-secondary transition-colors">
+                        <span class="material-symbols-outlined text-lg">attach_file</span>
+                    </button>
+                    <input type="text" id="ai-input" placeholder="Ask about your carbon footprint..." class="flex-1 bg-transparent border-none outline-none text-on-surface text-sm font-body placeholder:text-on-surface-variant/40" onkeydown="if(event.key==='Enter')sendAiMessage()">
+                    <button onclick="sendAiMessage()" id="ai-send-btn" class="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center transition-all active:scale-90">
+                        <span class="material-symbols-outlined text-on-secondary text-lg">send</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 w-full z-[100] flex justify-around items-center px-4 pb-6 pt-3 bg-[#0b0e14]/90 backdrop-blur-2xl border-t border-white/10 shadow-[0_-10px_40px_rgba(0,0,0,0.8)]">
+        <button id="nav-telemetry" onclick="switchTab('telemetry')" class="outline-none cursor-pointer flex flex-col items-center justify-center text-cyan-400 drop-shadow-[0_0_8px_rgba(0,209,255,0.3)] transition-all">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">speed</span>
+            <span class="font-body text-[9px] uppercase font-bold mt-1">Telemetry</span>
+        </button>
+        <button id="nav-mission" onclick="switchTab('mission')" class="outline-none cursor-pointer flex flex-col items-center justify-center text-slate-500 hover:text-cyan-200 transition-all">
+            <span class="material-symbols-outlined">history</span>
+            <span class="font-body text-[9px] uppercase font-bold mt-1">History</span>
+        </button>
+        <button id="nav-analytics" onclick="switchTab('analytics')" class="outline-none flex flex-col items-center justify-center text-slate-500 hover:text-cyan-200 transition-all">
+            <span class="material-symbols-outlined">insights</span>
+            <span class="font-body text-[9px] uppercase font-bold mt-1">Analytics</span>
+        </button>
+        <button id="nav-electricity" onclick="switchTab('electricity')" class="outline-none cursor-pointer flex flex-col items-center justify-center text-slate-500 hover:text-cyan-200 transition-all">
+            <span class="material-symbols-outlined">electric_bolt</span>
+            <span class="font-body text-[9px] uppercase font-bold mt-1">Electric</span>
+        </button>
+        <button id="nav-ai" onclick="switchTab('ai')" class="outline-none cursor-pointer flex flex-col items-center justify-center text-slate-500 hover:text-cyan-200 transition-all">
+            <span class="material-symbols-outlined">smart_toy</span>
+            <span class="font-body text-[9px] uppercase font-bold mt-1">AI Coach</span>
+        </button>
+    </nav>
+
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('✅ ServiceWorker Online', reg))
+                    .catch(err => console.log('❌ ServiceWorker Error', err));
+            });
+        }
+    </script>
+</body>
+</html>
